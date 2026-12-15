@@ -1,0 +1,8 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "snoracle-proxy",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-14",
+  "workers_dev": true,
+  "observability": { "enabled": true, "head_sampling_rate": 1 }
+}
