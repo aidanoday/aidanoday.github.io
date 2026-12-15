@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Snöracle</title>
+
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/roboto@5.1.0/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/roboto@5.1.0/latin-500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/material-symbols@0.28.2/outlined.css">
+
+<style>
+/* ===== Material 3 tokens (seed: cold blue, ~#35618e) =====================
+   Every color on the page comes from this block. */
+:root {
+  --md-sys-color-primary: #35618e;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #d2e4ff;
+  --md-sys-color-on-primary-container: #001c37;
+  --md-sys-color-secondary: #535f70;
+  --md-sys-color-on-secondary: #ffffff;
+  --md-sys-color-secondary-container: #d7e3f8;
+  --md-sys-color-on-secondary-container: #101c2b;
+  --md-sys-color-tertiary: #6b5778;
+  --md-sys-color-on-tertiary: #ffffff;
+  --md-sys-color-tertiary-container: #f3daff;
+  --md-sys-color-on-tertiary-container: #251431;
+  --md-sys-color-error: #ba1a1a;
+  --md-sys-color-on-error: #ffffff;
+  --md-sys-color-error-container: #ffdad6;
+  --md-sys-color-on-error-container: #410002;
+  --md-sys-color-background: #f8f9ff;
+  --md-sys-color-on-background: #191c20;
+  --md-sys-color-surface: #f8f9ff;
+  --md-sys-color-on-surface: #191c20;
+  --md-sys-color-surface-variant: #dfe2eb;
+  --md-sys-color-on-surface-variant: #43474e;
+  --md-sys-color-outline: #73777f;
+  --md-sys-color-outline-variant: #c3c7cf;
+  --md-sys-color-shadow: #000000;
+  --md-sys-color-scrim: #000000;
+  --md-sys-color-surface-tint: #35618e;
+  --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #f2f3fa;
+  --md-sys-color-surface-container: #eceef4;
+  --md-sys-color-surface-container-high: #e6e8ee;
+  --md-sys-color-surface-container-highest: #e0e2e8;
+
+  /* temperature scale for chart lines: cold (<=25F) -> freezing (32F) -> warm (>=35F) */
+  --temp-cold: #0b6bff;
+  --temp-freeze: #e6b800;
+  --temp-warm: #e8410c;
+
+  /* shape + elevation */
+  --md-sys-shape-corner-medium: 12px;
+  --md-sys-elevation-1: 0 1px 2px color-mix(in srgb, var(--md-sys-color-shadow) 30%, transparent),
+                        0 1px 3px 1px color-mix(in srgb, var(--md-sys-color-shadow) 15%, transparent);
+  --md-sys-elevation-2: 0 1px 2px color-mix(in srgb, var(--md-sys-color-shadow) 30%, transparent),
+                        0 2px 6px 2px color-mix(in srgb, var(--md-sys-color-shadow) 15%, transparent);
+
+  /* type scale */
+  --md-ref-typeface-brand: 'Roboto', system-ui, sans-serif;
+  --md-ref-typeface-plain: 'Roboto', system-ui, sans-serif;
+
+  /* @material/web component theming */
+  --md-sys-typescale-label-large-font: var(--md-ref-typeface-plain);
+  --md-sys-typescale-body-large-font: var(--md-ref-typeface-plain);
+  --md-sys-typescale-title-small-font: var(--md-ref-typeface-plain);
+  --md-sys-typescale-label-large-weight: 500;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --md-sys-color-primary: #a0cafd;
+    --md-sys-color-on-primary: #003258;
+    --md-sys-color-primary-container: #194975;
+    --md-sys-color-on-primary-container: #d2e4ff;
+    --md-sys-color-secondary: #bbc7db;
+    --md-sys-color-on-secondary: #253140;
+    --md-sys-color-secondary-container: #3b4858;
+    --md-sys-color-on-secondary-container: #d7e3f8;
+    --md-sys-color-tertiary: #d7bee4;
+    --md-sys-color-on-tertiary: #3b2948;
+    --md-sys-color-tertiary-container: #523f5f;
+    --md-sys-color-on-tertiary-container: #f3daff;
+    --md-sys-color-error: #ffb4ab;
+    --md-sys-color-on-error: #690005;
+    --md-sys-color-error-container: #93000a;
+    --md-sys-color-on-error-container: #ffdad6;
+    --md-sys-color-background: #101418;
+    --md-sys-color-on-background: #e0e2e8;
+    --md-sys-color-surface: #101418;
+    --md-sys-color-on-surface: #e0e2e8;
+    --md-sys-color-surface-variant: #43474e;
+    --md-sys-color-on-surface-variant: #c3c7cf;
+    --md-sys-color-outline: #8d9199;
+    --md-sys-color-outline-variant: #43474e;
+    --md-sys-color-surface-tint: #a0cafd;
+    --md-sys-color-surface-container-lowest: #0b0e12;
+    --md-sys-color-surface-container-low: #191c20;
+    --md-sys-color-surface-container: #1d2024;
+    --md-sys-color-surface-container-high: #272a2f;
+    --md-sys-color-surface-container-highest: #32353a;
+    --temp-cold: #3d9bff;
+    --temp-freeze: #ffd83d;
+    --temp-warm: #ff6a3d;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --md-sys-color-primary: #a0cafd;
+  --md-sys-color-on-primary: #003258;
+  --md-sys-color-primary-container: #194975;
+  --md-sys-color-on-primary-container: #d2e4ff;
+  --md-sys-color-secondary: #bbc7db;
+  --md-sys-color-on-secondary: #253140;
+  --md-sys-color-secondary-container: #3b4858;
+  --md-sys-color-on-secondary-container: #d7e3f8;
+  --md-sys-color-tertiary: #d7bee4;
+  --md-sys-color-on-tertiary: #3b2948;
+  --md-sys-color-tertiary-container: #523f5f;
+  --md-sys-color-on-tertiary-container: #f3daff;
+  --md-sys-color-error: #ffb4ab;
+  --md-sys-color-on-error: #690005;
+  --md-sys-color-error-container: #93000a;
+  --md-sys-color-on-error-container: #ffdad6;
+  --md-sys-color-background: #101418;
+  --md-sys-color-on-background: #e0e2e8;
+  --md-sys-color-surface: #101418;
+  --md-sys-color-on-surface: #e0e2e8;
+  --md-sys-color-surface-variant: #43474e;
+  --md-sys-color-on-surface-variant: #c3c7cf;
+  --md-sys-color-outline: #8d9199;
+  --md-sys-color-outline-variant: #43474e;
+  --md-sys-color-surface-tint: #a0cafd;
+  --md-sys-color-surface-container-lowest: #0b0e12;
+  --md-sys-color-surface-container-low: #191c20;
+  --md-sys-color-surface-container: #1d2024;
+  --md-sys-color-surface-container-high: #272a2f;
+  --md-sys-color-surface-container-highest: #32353a;
+  --temp-cold: #3d9bff;
+  --temp-freeze: #ffd83d;
+  --temp-warm: #ff6a3d;
+}
+:root[data-theme="light"] { color-scheme: light; }
+
+/* ===== Base ============================================================= */
+* { box-sizing: border-box; }
+html { background: var(--md-sys-color-background); }
+body {
+  margin: 0;
+  font: 400 14px/20px var(--md-ref-typeface-plain);
+  letter-spacing: .25px;
+  color: var(--md-sys-color-on-surface);
+  background: var(--md-sys-color-background);
+}
+.headline-small { font: 400 24px/32px var(--md-ref-typeface-brand); }
+.title-large    { font: 400 22px/28px var(--md-ref-typeface-brand); }
+.title-medium   { font: 500 16px/24px var(--md-ref-typeface-plain); letter-spacing: .15px; }
+.label-large    { font: 500 14px/20px var(--md-ref-typeface-plain); letter-spacing: .1px; }
+.body-small     { font: 400 12px/16px var(--md-ref-typeface-plain); letter-spacing: .4px; }
+.muted { color: var(--md-sys-color-on-surface-variant); }
+
+/* ===== App bar ========================================================== */
+header.appbar {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--md-sys-color-surface-container);
+  box-shadow: var(--md-sys-elevation-1);
+}
+.appbar-row {
+  max-width: 1200px; margin: 0 auto; padding: 8px 16px;
+  display: flex; align-items: center; gap: 12px; min-height: 64px;
+}
+.theme-switch { display: flex; align-items: center; gap: 6px; color: var(--md-sys-color-on-surface-variant); }
+.appbar-row h1 { margin: 0; flex: 1; min-width: 0; white-space: nowrap; }
+.appbar-row .updated { text-align: right; }
+@media (max-width: 599px) {
+  .appbar-row { flex-wrap: wrap; row-gap: 0; }
+  .appbar-row h1 { flex: 1 0 auto; }
+  .appbar-row .updated { order: 3; flex: 1 0 100%; text-align: left; margin-top: 2px; }
+}
+#appProgress { width: 100%; --md-linear-progress-track-height: 3px; --md-linear-progress-active-indicator-height: 3px; display: block; }
+#appProgress[hidden] { display: none; }
+md-tabs { --md-primary-tab-container-color: var(--md-sys-color-surface-container); width: fit-content; max-width: 100%; margin: 0 0 0 max(0px, calc((100% - 1200px) / 2)); padding: 0 8px; box-sizing: border-box; display: flex; justify-content: flex-start; }
+md-primary-tab { flex: 0 0 auto; }
+
+/* ===== Layout =========================================================== */
+main { max-width: 1200px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
+.card {
+  background: var(--md-sys-color-surface-container-low);
+  border-radius: var(--md-sys-shape-corner-medium);
+  box-shadow: var(--md-sys-elevation-1);
+  padding: 16px; position: relative; overflow: hidden;
+}
+.card h2 { margin: 0 0 4px; }
+.card md-linear-progress { position: absolute; left: 0; right: 0; top: 0; }
+.latest { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 4px 0 8px; }
+.latest .item { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { width: 26px; height: 8px; display: inline-block; flex: none; }
+md-icon.material-symbols-outlined { font-size: 18px; width: 18px; height: 18px; --md-icon-size: 18px; }
+.scale { display: flex; align-items: center; gap: 8px; margin: 4px 0 4px; }
+.scale .bar {
+  flex: 0 1 220px; height: 8px; border-radius: 4px;
+  background: linear-gradient(to right, var(--temp-cold) 0%, var(--temp-cold) 5%, var(--temp-freeze) 70%, var(--temp-freeze) 80%, var(--temp-warm) 95%);
+}
+.latest b { font: 500 16px/24px var(--md-ref-typeface-plain); }
+.chart-box { position: relative; height: 260px; }
+.note { margin: 8px 0 0; color: var(--md-sys-color-on-surface-variant); }
+.notice {
+  background: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container);
+  border-radius: var(--md-sys-shape-corner-medium); padding: 12px 16px;
+}
+.error-card {
+  background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container);
+  border-radius: var(--md-sys-shape-corner-medium); padding: 16px; display: grid; gap: 8px;
+}
+.error-card .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.chips-row { display: flex; align-items: center; }
+section.report { display: flex; }
+.cams-head { margin: 8px 0 0; }
+.cams { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.cam-stack { display: grid; gap: 8px; align-content: start; min-width: 0; }
+@media (min-width: 760px) {
+  .cams { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cam-stack { grid-column: 1 / -1; }          /* even number open (or none): the list spans the full row */
+  .cams.odd .cam-stack { grid-column: auto; }  /* odd number open: the list fills the empty cell */
+}
+.cam {
+  background: var(--md-sys-color-surface-container-low); border-radius: var(--md-sys-shape-corner-medium);
+  box-shadow: var(--md-sys-elevation-1); overflow: hidden; min-width: 0; position: relative;
+}
+.cam-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 12px 8px 12px 16px; }
+.cam-top .title-medium { min-width: 0; flex: 1 1 140px; }
+.cam-top .btns { display: flex; align-items: center; gap: 4px; }
+.cam > .cam-top { cursor: pointer; }
+.cam:not(.stake) .frame { display: none; }   /* drawer cams show their video only when open; the stake card always does */
+.cam.open .frame { display: block; aspect-ratio: 16 / 9; background: var(--md-sys-color-surface-container-highest); }
+.cam .frame iframe { width: 100%; height: 100%; border: 0; display: block; }
+.cam-error { margin: 0; padding: 16px; }
+.cam-link { display: flex; align-items: center; justify-content: space-between; text-decoration: none; color: inherit; }
+.cam .ext {            /* small open-in-new-tab button, bottom right of an open card */
+  display: none; position: absolute; right: 8px; bottom: 8px; z-index: 3;
+  --md-filled-tonal-icon-button-container-width: 32px; --md-filled-tonal-icon-button-container-height: 32px;
+  --md-filled-tonal-icon-button-icon-size: 18px;
+}
+.cam.open .ext, .stake .ext { display: inline-flex; }
+.cam .chev { transition: transform .2s; display: none; }     /* only shown on an open card, as the collapse control */
+.cam.open .chev { display: inline-block; transform: rotate(180deg); }
+
+/* Crystal: the snow stake is a square card beside (or, on phones, above) the snow depth chart. */
+.depth-row { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 760px) { .depth-row.has-stake { grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); } }
+.stake { display: flex; flex-direction: column; background: var(--md-sys-color-surface-container-low); }
+.stake .overlay-top {              /* header takes whatever height the video square leaves over */
+  flex: 1 1 auto; padding: 12px 8px 12px 16px;
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+}
+.stake .overlay-top .title-medium { font-size: 14px; line-height: 20px; }
+.stake .vid { position: relative; flex: none; width: 100%; aspect-ratio: 1 / 1; background: var(--md-sys-color-surface-container-highest); }
+.stake .frame { position: absolute; inset: 0; overflow: hidden; }
+.stake .frame iframe {          /* 16:9 player, centered and cropped left/right to the square */
+  position: absolute; top: 0; left: 50%; height: 100%; width: auto; aspect-ratio: 16 / 9; transform: translateX(-50%);
+}
+.stake .go { position: absolute; z-index: 2; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.stake.loaded .go { top: auto; bottom: 12px; transform: translateX(-50%); }
+[hidden] { display: none !important; }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@material/web@2.3.0/all.js/+esm"></script>
+</head>
+
+<body>
+<header class="appbar">
+  <div class="appbar-row">
+    <h1 class="title-large">Snöracle</h1>
+    <span class="updated body-small muted" id="updated" aria-live="polite">Not updated yet</span>
+    <md-filled-tonal-button id="refresh">
+      <md-icon slot="icon" class="material-symbols-outlined">refresh</md-icon>
+      Refresh
+    </md-filled-tonal-button>
+    <div class="theme-switch" role="group" aria-label="Theme">
+      <md-icon class="material-symbols-outlined" aria-hidden="true">light_mode</md-icon>
+      <md-switch id="themeSwitch" aria-label="Dark mode"></md-switch>
+      <md-icon class="material-symbols-outlined" aria-hidden="true">dark_mode</md-icon>
+    </div>
+  </div>
+  <md-linear-progress id="appProgress" indeterminate hidden aria-label="Loading data"></md-linear-progress>
+  <md-tabs id="tabs" aria-label="Mountain"></md-tabs>
+</header>
+
+<main>
+  <div class="chips-row">
+    <md-chip-set id="ranges" aria-label="Time range">
+      <md-filter-chip label="Last 3 days"    data-range="3d"></md-filter-chip>
+      <md-filter-chip label="Last week"      data-range="7d"></md-filter-chip>
+      <md-filter-chip label="Last month"     data-range="30d"></md-filter-chip>
+      <md-filter-chip label="Season to date" data-range="season"></md-filter-chip>
+    </md-chip-set>
+  </div>
+  <div id="notice" class="notice" hidden></div>
+  <div id="errorSlot"></div>
+
+  <div class="depth-row" id="depthRow">
+    <div id="stakeSlot" hidden></div>
+  <section class="card" id="depthCard">
+    <md-linear-progress indeterminate hidden></md-linear-progress>
+    <h2 class="title-medium">Snow depth (inches)</h2>
+    <div class="scale body-small muted"><span>Line color = air temp at that station: ≤25°F</span><span class="bar"></span><span>32° → 35°F+</span></div>
+    <div class="latest" id="depthLatest"></div>
+    <div class="chart-box"><canvas id="depthChart" role="img" aria-label="Snow depth time series"></canvas></div>
+    <p class="note body-small" id="depthNote" hidden></p>
+  </section>
+  </div>
+
+  <section class="card" id="tempCard">
+    <md-linear-progress indeterminate hidden></md-linear-progress>
+    <h2 class="title-medium">Temperature (°F)</h2>
+    <div class="scale body-small muted"><span>Line color = air temp: ≤25°F</span><span class="bar"></span><span>32° → 35°F+</span></div>
+    <div class="latest" id="tempLatest"></div>
+    <div class="chart-box"><canvas id="tempChart" role="img" aria-label="Temperature time series"></canvas></div>
+    <p class="note body-small" id="tempNote" hidden></p>
+  </section>
+
+  <section class="report">
+    <md-filled-tonal-button id="reportBtn" target="_blank" rel="noopener">
+      <md-icon slot="icon" class="material-symbols-outlined">open_in_new</md-icon>
+      Latest snow report
+    </md-filled-tonal-button>
+  </section>
+
+  <h2 class="title-large cams-head">Webcams</h2>
+  <div class="cams" id="cams"></div>
+</main>
+
+<script type="module">
+/* =========================================================================
+   DATA MODULE: all network code lives here. Public function: getSeries().
+
+   STEP 0 FINDINGS (checked 2026-12-14)
+   - nwac.us no longer exposes a token in its page requests. The new station
+     pages read from their own same-origin route /weather/graph-data, which
+     sends no CORS headers (so a browser page elsewhere cannot call it).
+   - The older SnowObs API still works. Cascade Board
+     (github.com/ece85/cascade-board) documents that its public "widget
+     token" is embedded as JSON ("token":"...") in the nwac.us home page.
+   - Host: https://api.snowobs.com   Auth: `token` query parameter. This page
+     never sees the token: /snoracle-worker adds it server-side and caches
+     answers for 15 minutes (the query below is the same, minus `token`).
+   - Routes (all under /wx/v1/station/):
+       metadata/?source=nwac&token=...            station list (stid, name, elevation, timezone)
+       tracking/?source=nwac&token=...            same list
+       data/timeseries/?stid=3,2,1&source=nwac&start_date=YYYYMMDDHHmm
+            &end_date=YYYYMMDDHHmm&vars=air_temp,snow_depth&units=english&token=...
+   - Several stations go in ONE call (comma-separated stid). All ten stations
+     for Nov 1 to today returned in one request: ~0.9 s, ~430 KB, no span limit hit.
+   - Response: { UNITS, VARIABLES, STATION: [{ stid, name, elevation, timezone,
+     observations: { date_time: [...], air_temp: [...], snow_depth: [...] } }] }.
+     Only variables a station has appear in `observations`.
+   - date_time: ISO 8601 UTC with "Z", hourly. start_date/end_date are UTC.
+   - units=english gives air_temp in fahrenheit, snow_depth in inches (read from UNITS).
+   - Values are whole numbers. Snow depth has sentinels (-7999) and small
+     negatives, which are dropped. No null readings seen, but nulls are handled.
+   - Stations with no snow_depth sensor: 3 (Alpental Summit), 22 (Snoqualmie Pass
+     Dodge Ridge), 29 (Crystal Summit). Station 23 stopped reporting 2026-12-13 16:00Z.
+   - Station IDs: Alpental 3/2/1; Snoqualmie Pass area 21/22/23 (WSDOT sensors on the
+     pass, not resort sensors); Crystal 29/27/54/28.
+   ========================================================================= */
+
+// Requests go to our own Cloudflare Worker (see /snoracle-worker), which holds the NWAC token so it never
+// appears on this page or in the repo. (The Worker also allows localhost origins, so local testing uses it too.)
+const API_BASE = 'https://snoracle-proxy.aidan-oday.workers.dev';
+const SOURCE   = 'nwac';
+
+const HOUR = 3600e3;
+const MIN_REFRESH_MS = 60e3;
+
+/** Nov 1 00:00 Pacific of the current season (last year's if before Nov 1). */
+function seasonStart(now = new Date()) {
+  const y = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', year: 'numeric' }).format(now));
+  const m = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', month: 'numeric' }).format(now));
+  const year = m >= 11 ? y : y - 1;
+  return Date.UTC(year, 10, 1, 7); // 00:00 PDT = 07:00Z (DST ends 2 AM that day)
+}
+
+class AuthError extends Error {}
+
+const stamp = ms => {
+  const d = new Date(ms), p = n => String(n).padStart(2, '0');
+  return `${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}${p(d.getUTCHours())}${p(d.getUTCMinutes())}`;
+};
+const toF  = (v, u) => (/^c/i.test(u) ? v * 9 / 5 + 32 : v);
+const toIn = (v, u) => (/^mm|millim/i.test(u) ? v / 25.4 : /^cm|centim/i.test(u) ? v / 2.54 : /^m(eter)?s?$/i.test(u) ? v * 39.37 : v);
+
+/**
+ * One network call for every station in stationRefs.
+ * returns { stations: { [stid]: { temperature: [{t, v}], snowDepth: [{t, v}] } }, fetchedAt }
+ * (the plan's per-station signature, batched so a whole refresh is a single request)
+ */
+async function getSeries(stationRefs, startDate, endDate) {
+  const url = `${API_BASE}/data/timeseries/?stid=${stationRefs.join(',')}&source=${SOURCE}` +
+    `&start_date=${stamp(startDate)}&end_date=${stamp(endDate)}&vars=air_temp,snow_depth&units=english`;
+  const res = await fetch(url);
+  if (res.status === 401 || res.status === 403) {
+    console.error('Data proxy reports the NWAC token was rejected', res.status, await res.text().catch(() => ''));
+    throw new AuthError(`HTTP ${res.status}`);
+  }
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const body = await res.json();
+  const units = body.UNITS || {};
+  const stations = {};
+  for (const s of body.STATION || []) {
+    const o = s.observations || {}, times = o.date_time || [];
+    const series = key => {
+      const vals = o[key], out = [];
+      if (!vals) return out;
+      for (let i = 0; i < times.length; i++) {
+        const v = vals[i];
+        if (v === null || v === undefined || !Number.isFinite(Number(v))) continue; // drop nulls, no interpolation
+        out.push({ t: Date.parse(times[i]), v: key === 'air_temp' ? toF(+v, units.air_temp) : toIn(+v, units.snow_depth) });
+      }
+      return out;
+    };
+    stations[String(s.stid)] = { temperature: series('air_temp'), snowDepth: series('snow_depth') };
+  }
+  return { stations, fetchedAt: Date.now() };
+}
+
+/* ---- cache (localStorage, every access wrapped in try/catch) ------------ */
+const CACHE_KEY = 'snoracle:v1:season';
+function readCache() {
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE_KEY));
+    if (c && c.season === seasonStart() && c.stations) return c;
+  } catch (e) {}
+  return null;
+}
+function writeCache(c) { try { localStorage.setItem(CACHE_KEY, JSON.stringify(c)); } catch (e) {} }
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+/** Merge fresh points into the cached season series (dedupe by timestamp). */
+function merge(cache, fresh, start) {
+  const out = { season: start, fetchedAt: fresh.fetchedAt, stations: {} };
+  const ids = new Set([...Object.keys(cache?.stations || {}), ...Object.keys(fresh.stations)]);
+  for (const id of ids) {
+    out.stations[id] = {};
+    for (const [key, from] of [['temperature', 'temperature'], ['snowDepth', 'snowDepth']]) {
+      const m = new Map();
+      for (const p of cache?.stations?.[id]?.[key] || []) m.set(p[0], p[1]);
+      for (const p of fresh.stations[id]?.[from] || []) m.set(p.t, p.v);
+      out.stations[id][key] = [...m].filter(([t]) => t >= start).sort((a, b) => a[0] - b[0]);
+    }
+  }
+  return out;
+}
+
+/** Load: from the last cached hour (minus 3 h overlap), else the season start; one request. */
+async function refreshSeason(stationRefs, cache) {
+  const start = seasonStart();
+  let from = start;
+  if (cache) {
+    let last = 0;
+    for (const id of stationRefs) for (const key of ['temperature', 'snowDepth']) {
+      const a = cache.stations[id]?.[key]; if (a?.length) last = Math.max(last, a[a.length - 1][0]);
+    }
+    if (last) from = Math.max(start, last - 3 * HOUR);
+  }
+  const fresh = await getSeries(stationRefs, from, Date.now() + HOUR);
+  const merged = merge(cache, fresh, start);
+  writeCache(merged);
+  return merged;
+}
+
+/* =========================================================================
+   MOUNTAIN CONFIG. A fourth tab is a config-only addition.
+   ========================================================================= */
+const camstreamer = id => `https://camstreamer.com/embed/${id}?rel=0&modestbranding=1&playsinline=1`;
+// Crystal's Verkada cams: `verkada` is the public embed link ID. The page asks the Worker for a fresh
+// player URL on each Load (tokens expire); `link` is the resort's own tokenless link, good for a new tab.
+const verkada = (label, id, extra = {}) => ({ label, verkada: id, link: `https://vauth.command.verkada.com/__v/crystal-mountain-resort/embed/html/${id}/`, ...extra });
+
+const MOUNTAINS = [
+  {
+    id: 'crystal', name: 'Crystal Mountain',
+    stations: [
+      { stid: '29', name: 'Summit',        elev: 6830 },
+      { stid: '27', name: 'Green Valley',  elev: 6230 },
+      { stid: '54', name: 'Campbell Basin',elev: 5940 },
+      { stid: '28', name: 'Base',          elev: 4540 },
+    ],
+    nwacUrl: 'https://nwac.us/weather/stations',
+    reportUrl: 'https://www.crystalmountainresort.com/the-mountain/mountain-report-and-webcams', // confirm
+    cams: [
+      // Midway cam omitted: the resort page is behind bot protection, so its embed link ID is unconfirmed.
+      verkada('Snow Stake (mid-mountain, cleared daily before 4pm)', '78fb7824-8f99-4159-acec-c0a83873acd7', { manual: true }),
+      verkada('Top of Chair 6, 7,002 ft', 'f1bf4c8a-f709-44a7-ae9a-9be95e21a2c7'),
+      verkada('Northway', '26c86345-fe7d-43cd-80b3-a3b62cf0c195'),
+      verkada('Rainier Express', '0ff3d039-b876-4d20-bac0-e8c6c8007297'),
+      verkada('Gold Hills, 5,044 ft', '87ce692f-51c5-4b15-95cc-6962c57039c1'),
+    ],
+  },
+  {
+    id: 'alpental', name: 'Alpental',
+    stations: [
+      { stid: '3', name: 'Summit',       elev: 5470 },
+      { stid: '2', name: 'Mid-Mountain', elev: 4350 },
+      { stid: '1', name: 'Base',         elev: 3100 },
+    ],
+    nwacUrl: 'https://nwac.us/weather/stations/alpental',
+    reportUrl: 'https://summitatsnoqualmie.com/alpental/mountain-report',
+    cams: [
+      { label: 'Alpental Top',          embed: camstreamer('a9V1ciODovvZjDVJ7ySHFMBhfRq5Z8Dhs4wYbBMw') },
+      { label: 'Alpental Mid-Mountain', embed: camstreamer('1YTKigZZMcTdoGQChDNXgUCOKbiPlb1IpAszCo7p') },
+      { label: 'Alpental Base',         embed: camstreamer('NGuSbRSJyOJLLfafRPZsW8AR5KwumAsKQehw7Gwy') },
+    ],
+  },
+  {
+    id: 'summit', name: 'Summit at Snoqualmie',
+    // These three are WSDOT sensors on Snoqualmie Pass, NWAC's closest stations to the Summit areas.
+    stations: [
+      { stid: '23', name: 'East Shed',        elev: 3770 },
+      { stid: '22', name: 'Dodge Ridge',      elev: 3760 },
+      { stid: '21', name: 'Snoqualmie Pass',  elev: 3010 },
+    ],
+    nwacUrl: 'https://nwac.us/weather/stations/snoqualmie-pass',
+    reportUrl: 'https://www.summitatsnoqualmie.com/mountain-report',
+    cams: [
+      { label: 'Summit Central Top', embed: camstreamer('QmtJtO3Wu8E9ENHmhB7piw3WgETrtRAW18bz69ib') },
+      { label: 'Summit West Base',   embed: camstreamer('PZyoJBnQWsgYwwHoRAmjihHkxPi4lD8yZSOFkJZk') },
+      { label: 'Summit Central Base',embed: camstreamer('fd40qLVRwed5kxqpbDiphgPpYnRZRoEP9bCGBE20') },
+      { label: 'Silver Fir Base',    embed: camstreamer('QOEw0n5iYoDuo29nGI2ROCZhB3nwB2KSF5jEPy99') },
+    ],
+  },
+];
+const ALL_STIDS = [...new Set(MOUNTAINS.flatMap(m => m.stations.map(s => s.stid)))];
+
+/* =========================================================================
+   UI
+   ========================================================================= */
+const PT = 'America/Los_Angeles';
+const fmt = (opts) => new Intl.DateTimeFormat('en-US', { timeZone: PT, ...opts });
+const fmtFull = fmt({ month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const fmtDay  = fmt({ weekday: 'short', month: 'numeric', day: 'numeric' });
+const fmtWeek = fmt({ month: 'short', day: 'numeric' });
+
+const RANGES = {
+  '3d':  () => Date.now() - 72 * HOUR,
+  '7d':  () => Date.now() - 7 * 24 * HOUR,
+  '30d': () => Date.now() - 30 * 24 * HOUR,
+  'season': () => seasonStart(),
+};
+const $ = s => document.querySelector(s);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+const state = {
+  data: readCache(),       // { season, fetchedAt, stations }
+  busy: false,
+  error: null,             // { kind: 'auth'|'net', message }
+  mountain: MOUNTAINS.find(m => '#' + m.id === location.hash)?.id || MOUNTAINS[0].id,
+  range: RANGES[lsGet('snoracle:range')] ? lsGet('snoracle:range') : '7d',
+  lastAttempt: 0,
+};
+const charts = {};
+const camsBuilt = new Set();
+
+/* ---- cleaning ---------------------------------------------------------- */
+function clean(points, kind) {
+  let p = points.filter(([, v]) => Number.isFinite(v));
+  if (kind === 'temp')  p = p.filter(([, v]) => v > -60 && v < 130);
+  if (kind === 'depth') {
+    p = p.filter(([, v]) => v >= 0 && v < 400);           // drops -7999 sentinels and negatives
+    const src = p;                                         // spike: differs from BOTH neighbors by > 20 in
+    p = src.filter((pt, i) => {
+      const a = src[i - 1], b = src[i + 1];
+      return !(a && b && Math.abs(pt[1] - a[1]) > 20 && Math.abs(pt[1] - b[1]) > 20);
+    });
+    // Beyond the plan: sensors also stick at a bogus value for hours (e.g. 186 in over a real 8 in).
+    // Drop points more than 20 in from the centered rolling median (+/-60 points). Real storms ramp
+    // through the median, so they survive; plateaus shorter than ~60 h do not.
+    const W = 60, kept = p;
+    p = kept.filter((pt, i) => {
+      const w = kept.slice(Math.max(0, i - W), i + W + 1).map(x => x[1]).sort((a, b) => a - b);
+      return Math.abs(pt[1] - w[w.length >> 1]) <= 20;
+    });
+  }
+  return p;
+}
+
+/** Slice to range, downsample to 3 h means past ~2,000 points, and break the line at gaps. */
+function toPlot(points, start) {
+  let p = points.filter(([t]) => t >= start);
+  let step = HOUR;
+  if (p.length > 2000) {
+    step = 3 * HOUR;
+    const b = new Map();
+    for (const [t, v] of p) { const k = Math.floor(t / step) * step; const e = b.get(k) || [0, 0]; e[0] += v; e[1]++; b.set(k, e); }
+    p = [...b].map(([k, [s, n]]) => [k, s / n]).sort((a, b) => a[0] - b[0]);
+  }
+  const out = [];
+  p.forEach(([t, v], i) => {
+    if (i && t - p[i - 1][0] > step * 2.5) out.push({ x: p[i - 1][0] + 1, y: null });
+    out.push({ x: t, y: Math.round(v * 10) / 10 });
+  });
+  return out;
+}
+
+const ago = ms => {
+  const m = Math.max(0, Math.round((Date.now() - ms) / 60000));
+  return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
+};
+
+/* ---- charts ------------------------------------------------------------ */
+/* Temperature color scale (tokens --temp-*): <=25F cold blue, ~32F yellow, >=35F red-orange. */
+let PAL = null;
+const fade = c => (c.startsWith('rgb(') ? c.replace('rgb(', 'rgba(').replace(')', ',0.22)') : c);
+const hex2rgb = h => { h = h.replace('#', ''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
+function loadPalette() { PAL = { cold: hex2rgb(css('--temp-cold')), freeze: hex2rgb(css('--temp-freeze')), warm: hex2rgb(css('--temp-warm')) }; }
+const mix = (a, b, k) => `rgb(${a.map((x, i) => Math.round(x + (b[i] - x) * k)).join(',')})`;
+function tempColor(f) {
+  if (f === null || f === undefined || !Number.isFinite(f)) return css('--md-sys-color-outline');
+  if (f <= 25) return mix(PAL.cold, PAL.cold, 0);
+  if (f < 32)  return mix(PAL.cold, PAL.freeze, (f - 25) / 7);
+  if (f <= 33) return mix(PAL.freeze, PAL.freeze, 0);
+  if (f < 35)  return mix(PAL.freeze, PAL.warm, (f - 33) / 2);
+  return mix(PAL.warm, PAL.warm, 0);
+}
+/** Hourly lookup of a station's cleaned air temperature. */
+function tempLookup(stid) {
+  const raw = state.data?.stations?.[stid]?.temperature;
+  const m = new Map();
+  if (raw) for (const [t, v] of clean(raw, 'temp')) m.set(Math.round(t / HOUR) * HOUR, v);
+  return t => { const k = Math.round(t / HOUR) * HOUR; for (const d of [0, 1, -1, 2, -2, 3, -3]) { const v = m.get(k + d * HOUR); if (v !== undefined) return v; } return null; };
+}
+
+/* Hover hit-test: the single nearest data point across all lines, but only within 10 px of the cursor. */
+Chart.Interaction.modes.nearestLine = (chart, e) => {
+  let best = null, bd = 10;
+  chart.data.datasets.forEach((d, j) => {
+    if (!chart.isDatasetVisible(j)) return;
+    chart.getDatasetMeta(j).data.forEach((el, i) => {
+      if (el.skip) return;
+      const dd = Math.hypot(el.x - e.x, el.y - e.y);
+      if (dd < bd) { bd = dd; best = { element: el, datasetIndex: j, index: i }; }
+    });
+  });
+  return best ? [best] : [];
+};
+
+function drawChart(key, canvas, mountain, kind, xMin, xMax) {
+  loadPalette();
+  const neutral = css('--md-sys-color-on-surface');
+  const stations = mountain.stations;
+  const datasets = [];
+  stations.forEach((s, i) => {
+    const raw = state.data?.stations?.[s.stid]?.[kind === 'temp' ? 'temperature' : 'snowDepth'];
+    if (!raw || !raw.length) return;
+    const cleaned = clean(raw, kind);
+    if (!cleaned.length) return;
+    const tAt = kind === 'temp' ? null : tempLookup(s.stid);
+    const di = datasets.length;
+    datasets.push({
+      label: `${s.name} (${s.elev.toLocaleString()} ft)`,
+      data: toPlot(cleaned, xMin),
+      borderColor: neutral, backgroundColor: neutral, pointStyle: 'line',
+      borderWidth: () => (hov === di ? 3.5 : 1.75),
+      pointRadius: 0, pointHoverRadius: 4, pointHitRadius: 8,
+      cubicInterpolationMode: 'monotone', spanGaps: false,   // smooth, no overshoot
+      segment: {
+        borderColor: c => {
+          const col = tempColor(kind === 'temp' ? (c.p0.parsed.y + c.p1.parsed.y) / 2 : tAt((c.p0.parsed.x + c.p1.parsed.x) / 2));
+          return hov >= 0 && hov !== di ? fade(col) : col;   // dim every other line while one is hovered
+        },
+      },
+    });
+  });
+  // Dashed 32°F reference drawn by a plugin, so it never competes with the data lines for hover.
+  const outline = css('--md-sys-color-outline');
+  const freezeLine = {
+    id: 'freezeLine',
+    afterDatasetsDraw(ch) {
+      if (kind !== 'temp') return;
+      const { ctx, chartArea: a, scales: { y } } = ch, py = y.getPixelForValue(32);
+      if (py < a.top || py > a.bottom) return;
+      ctx.save(); ctx.strokeStyle = outline; ctx.setLineDash([6, 4]); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(a.left, py); ctx.lineTo(a.right, py); ctx.stroke(); ctx.restore();
+    },
+  };
+  let hov = -1;                                           // index of the hovered line, or -1
+  const setHover = idx => {
+    if (hov === idx || !charts[key]) return;
+    hov = idx;
+    datasets.forEach((d, j) => (d.order = j === idx ? -1 : 0));   // draw the hovered line on top
+    charts[key].update('none');
+  };
+  const long = state.range === 'season';
+  const cfg = {
+    type: 'line', data: { datasets }, plugins: [freezeLine],
+    options: {
+      parsing: false, normalized: true, animation: false, responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'nearestLine', intersect: false },   // one line at a time, and only when the cursor is on it
+      onHover: (e, active) => setHover(active.length ? active[0].datasetIndex : -1),
+      scales: {
+        x: {
+          type: 'time', min: xMin, max: xMax,
+          time: { unit: long ? 'week' : 'day' },
+          grid: { color: css('--md-sys-color-outline-variant') },
+          ticks: {
+            color: css('--md-sys-color-on-surface-variant'), maxRotation: 0, autoSkipPadding: 12,
+            callback: v => (long ? fmtWeek : fmtDay).format(v),
+          },
+        },
+        y: {
+          beginAtZero: kind === 'depth',
+          grid: { color: css('--md-sys-color-outline-variant') },
+          ticks: { color: css('--md-sys-color-on-surface-variant') },
+          title: { display: true, text: kind === 'temp' ? '°F' : 'inches', color: css('--md-sys-color-on-surface-variant') },
+        },
+      },
+      plugins: {
+        legend: {
+          labels: { color: css('--md-sys-color-on-surface'), boxWidth: 32, usePointStyle: true },
+          onHover: (e, item) => setHover(item.datasetIndex),
+          onLeave: () => setHover(-1),
+        },
+        tooltip: {
+          mode: 'nearestLine', intersect: false,
+          callbacks: {
+            title: items => items.length ? fmtFull.format(items[0].parsed.x) + ' PT' : '',
+            label: c => `${c.dataset.label}: ${c.parsed.y}${kind === 'temp' ? '°F' : ' in'}`,
+          },
+        },
+      },
+    },
+  };
+  if (charts[key]) charts[key].destroy();
+  charts[key] = new Chart(canvas, cfg);
+  return datasets.length;
+}
+
+function latestRow(el, mountain, kind) {
+  el.replaceChildren();
+  mountain.stations.forEach((s, i) => {
+    const raw = state.data?.stations?.[s.stid]?.[kind === 'temp' ? 'temperature' : 'snowDepth'];
+    const c = raw && clean(raw, kind);
+    if (!c || !c.length) return;
+    const [t, v] = c[c.length - 1];
+    const d = document.createElement('span');
+    d.className = 'item body-small';
+    const tNow = kind === 'temp' ? v : tempLookup(s.stid)(t);
+    d.innerHTML = `<svg class="swatch" viewBox="0 0 26 8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="${tempColor(tNow)}" stroke-width="2.5"/></svg>${s.name} <b></b><span class="muted"></span>`;
+    d.querySelector('b').textContent = kind === 'temp' ? `${Math.round(v)}°F` : `${Math.round(v)} in`;
+    d.lastChild.textContent = ` · ${ago(t)}`;
+    el.append(d);
+  });
+}
+
+/* ---- render ------------------------------------------------------------ */
+function render() {
+  const m = MOUNTAINS.find(x => x.id === state.mountain);
+  const hasData = !!state.data && m.stations.some(s => state.data.stations[s.stid]);
+
+  // progress indicators
+  $('#appProgress').hidden = !(state.busy && hasData);
+  document.querySelectorAll('.card md-linear-progress').forEach(p => (p.hidden = !(state.busy && !hasData)));
+
+  // last updated
+  $('#updated').textContent = state.data?.fetchedAt ? `Updated ${fmtFull.format(state.data.fetchedAt)} PT` : 'Not updated yet';
+
+  // error / notice
+  const slot = $('#errorSlot'), notice = $('#notice');
+  slot.replaceChildren(); notice.hidden = true;
+  if (state.error) {
+    const msg = state.error.kind === 'auth'
+      ? 'The data token has expired or was rejected, so station data can’t load right now.'
+      : 'Station data couldn’t be loaded.';
+    if (hasData) {
+      notice.hidden = false;
+      notice.textContent = `${msg} Showing cached data from ${ago(state.data.fetchedAt)}.`;
+    } else {
+      const card = document.createElement('div');
+      card.className = 'error-card';
+      card.innerHTML = `<div class="title-medium"></div><div class="actions"></div>`;
+      card.firstChild.textContent = msg;
+      const retry = document.createElement('md-filled-button'); retry.textContent = 'Retry'; retry.onclick = () => load(true);
+      const link = document.createElement('md-text-button'); link.textContent = 'Open NWAC station page';
+      link.href = m.nwacUrl; link.target = '_blank';
+      card.lastChild.append(retry, link);
+      slot.append(card);
+    }
+  }
+
+  // charts
+  const xMin = RANGES[state.range](), xMax = Math.max(Date.now(), state.data?.fetchedAt || 0);
+  const t = drawChart('temp', $('#tempChart'), m, 'temp', xMin, xMax);
+  const d = drawChart('depth', $('#depthChart'), m, 'depth', xMin, xMax);
+  latestRow($('#tempLatest'), m, 'temp');
+  latestRow($('#depthLatest'), m, 'depth');
+
+  // per-station notes (only when a fetch completed and a station is absent)
+  const missing = state.data && !state.error ? m.stations.filter(s => !state.data.stations[s.stid]).map(s => s.name) : [];
+  const tn = $('#tempNote'); tn.hidden = !missing.length; tn.textContent = missing.length ? `No data returned for: ${missing.join(', ')}.` : '';
+  const dn = $('#depthNote');
+  const noDepth = state.data ? m.stations.filter(s => state.data.stations[s.stid] && !clean(state.data.stations[s.stid].snowDepth, 'depth').length).map(s => s.name) : [];
+  dn.hidden = !noDepth.length;
+  dn.textContent = noDepth.length ? `No snow depth sensor reporting at: ${noDepth.join(', ')}.` : '';
+  $('#tempCard').hidden = false; $('#depthCard').hidden = false;
+
+  // report link
+  $('#reportBtn').href = m.reportUrl;
+
+  // refresh button
+  const cool = Date.now() - state.lastAttempt < MIN_REFRESH_MS;
+  $('#refresh').disabled = state.busy || cool;
+  $('#refresh').title = cool && !state.busy ? 'Refresh is limited to once a minute' : '';
+}
+
+/* ---- webcams (created only for the active tab, once) ------------------- */
+function buildCams(m) {
+  const box = $('#cams'); box.replaceChildren(); box.dataset.mountain = m.id; box.classList.remove('odd');
+  const slot = $('#stakeSlot'); slot.replaceChildren(); slot.hidden = true; $('#depthRow').classList.remove('has-stake');
+  const icon = n => { const i = document.createElement('md-icon'); i.className = 'material-symbols-outlined'; i.textContent = n; return i; };
+
+  // Creates the "Load live view" + "Open" buttons for a camera. The embed starts only on click
+  // (Verkada's player wants a user gesture) and is unloaded again by reset().
+  const wire = (c, frame, host, beforeLoad) => {
+    const go = document.createElement('md-filled-tonal-button'); go.className = 'go';
+    const lbl = document.createTextNode('Load live view');
+    const ic = icon('play_arrow'); ic.slot = 'icon'; go.append(ic, lbl);
+    go.addEventListener('click', async e => {
+      e.preventDefault(); if (beforeLoad) beforeLoad();
+      frame.replaceChildren(); go.disabled = true; lbl.textContent = 'Loading…';
+      try {
+        const src = await embedUrl(c);
+        const f = document.createElement('iframe');
+        f.title = c.label; f.src = src; f.allowFullscreen = true; f.setAttribute('allow', 'autoplay; fullscreen; encrypted-media');
+        f.setAttribute('sandbox', 'allow-same-origin allow-scripts allow-popups allow-popups-to-escape-sandbox');
+        frame.append(f); host.classList.add('loaded');
+      } catch (err) {
+        console.warn('Camera failed to load:', c.label, err);
+        const m = document.createElement('p'); m.className = 'cam-error body-small muted';
+        m.textContent = 'This camera couldn’t be loaded right now. Try again, or use the open-in-new-tab button.';
+        frame.append(m);
+      }
+      go.disabled = false; lbl.textContent = 'Reload live view';
+    });
+    return { go, reset: () => { frame.replaceChildren(); lbl.textContent = 'Load live view'; host.classList.remove('loaded'); } };
+  };
+  const extBtn = c => {
+    const b = document.createElement('md-filled-tonal-icon-button'); b.className = 'ext';
+    b.href = c.link || c.embed; b.target = '_blank'; b.title = 'Open in a new tab'; b.setAttribute('aria-label', `Open ${c.label} in a new tab`);
+    const i = document.createElement('md-icon'); i.className = 'material-symbols-outlined'; i.textContent = 'open_in_new'; b.append(i);
+    return b;
+  };
+  // CamStreamer cams have a fixed embed URL; Verkada cams need a fresh tokenized URL from the Worker.
+  const embedUrl = async c => {
+    if (c.embed) return c.embed;
+    const r = await fetch(`${API_BASE}/verkada/embed?id=${encodeURIComponent(c.verkada)}`);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return (await r.json()).url;
+  };
+  const labelEl = c => { const l = document.createElement('span'); l.className = 'title-medium'; l.textContent = c.label; return l; };
+
+  // Open cams sit in a 2-column grid; every closed cam lives in ONE list element (`stack`), which fills the
+  // empty cell when an odd number are open and spans the full row otherwise. Cards are moved with
+  // insertBefore so a loaded stream never gets re-parented (and reloaded) when something else opens or closes.
+  const stack = document.createElement('div'); stack.className = 'cam-stack';
+  const items = [];
+  const layout = () => {
+    box.classList.toggle('odd', items.filter(x => x.open).length % 2 === 1);
+    stack.hidden = !stack.children.length;
+  };
+  const place = it => {
+    const at = items.indexOf(it);
+    const next = items.slice(at + 1).find(x => x.open === it.open);
+    if (it.open) box.insertBefore(it.el, next ? next.el : stack);
+    else stack.insertBefore(it.el, next ? next.el : null);
+    layout();
+  };
+
+  for (const c of m.cams) {
+    if (!c.embed && !c.verkada) {                      // link-only camera: a plain row in the list
+      const a = document.createElement('a'); a.className = 'cam cam-link cam-top'; a.href = c.link; a.target = '_blank'; a.rel = 'noopener';
+      a.append(labelEl(c), icon('open_in_new')); items.push({ el: a, open: false }); stack.append(a);
+    } else if (c.manual) {                             // featured camera: square card next to the depth chart
+      const card = document.createElement('div'); card.className = 'cam stake';
+      const frame = document.createElement('div'); frame.className = 'frame';
+      const w = wire(c, frame, card);
+      const top = document.createElement('div'); top.className = 'overlay-top'; top.append(labelEl(c));
+      const vid = document.createElement('div'); vid.className = 'vid'; vid.append(frame, w.go);
+      card.append(top, vid, extBtn(c));
+      slot.append(card); slot.hidden = false; $('#depthRow').classList.add('has-stake');
+    } else {                                           // every other camera
+      const el = document.createElement('div'); el.className = 'cam';
+      const top = document.createElement('div'); top.className = 'cam-top';
+      const frame = document.createElement('div'); frame.className = 'frame';
+      const it = { el, open: false };
+      const setOpen = v => {
+        if (it.open === v) return;
+        if (!v) w.reset();
+        it.open = v; el.classList.toggle('open', v); place(it);
+      };
+      const w = wire(c, frame, el, () => setOpen(true));
+      const btns = document.createElement('div'); btns.className = 'btns'; btns.append(w.go);
+      btns.addEventListener('click', e => e.stopPropagation());
+      const chev = icon('expand_more'); chev.className += ' chev';
+      top.append(labelEl(c), btns, chev);
+      top.addEventListener('click', () => setOpen(!it.open));
+      el.append(top, frame, extBtn(c));
+      items.push(it); stack.append(el);
+    }
+  }
+  box.append(stack); layout();
+}
+function showCams() {
+  const m = MOUNTAINS.find(x => x.id === state.mountain);
+  if ($('#cams').dataset.mountain !== m.id) buildCams(m);   // built only for the active tab
+}
+function reloadCams() {
+  document.querySelectorAll('#cams iframe').forEach(f => { const s = f.src; f.src = 'about:blank'; requestAnimationFrame(() => (f.src = s)); });
+}
+
+/* ---- loading ------------------------------------------------------------ */
+async function load(force) {
+  if (state.busy) return;
+  if (!force && Date.now() - state.lastAttempt < MIN_REFRESH_MS && state.lastAttempt) return;
+  state.busy = true; state.error = null; state.lastAttempt = Date.now(); render(); scheduleCooldown();
+  try {
+    state.data = await refreshSeason(ALL_STIDS, state.data);
+  } catch (e) {
+    console.warn('Snow data load failed:', e);
+    state.error = { kind: e instanceof AuthError ? 'auth' : 'net', message: String(e.message || e) };
+  }
+  state.busy = false; render();
+}
+function scheduleCooldown() { setTimeout(render, MIN_REFRESH_MS + 100); }   // re-enables the button; no network
+
+/* ---- wiring ------------------------------------------------------------ */
+function init() {
+  const tabs = $('#tabs');
+  MOUNTAINS.forEach(m => {
+    const t = document.createElement('md-primary-tab'); t.textContent = m.name; t.dataset.id = m.id;
+    tabs.append(t);
+  });
+  customElements.whenDefined('md-tabs').then(() => {
+    const idx = MOUNTAINS.findIndex(m => m.id === state.mountain);
+    tabs.activeTabIndex = idx;
+  });
+  tabs.addEventListener('change', () => {
+    const m = MOUNTAINS[tabs.activeTabIndex]; if (!m) return;
+    state.mountain = m.id; history.replaceState(null, '', '#' + m.id);
+    showCams(); render();
+  });
+  addEventListener('hashchange', () => {
+    const m = MOUNTAINS.find(x => '#' + x.id === location.hash);
+    if (m && m.id !== state.mountain) { state.mountain = m.id; tabs.activeTabIndex = MOUNTAINS.indexOf(m); showCams(); render(); }
+  });
+
+  const chips = [...document.querySelectorAll('#ranges md-filter-chip')];
+  const syncChips = () => chips.forEach(c => (c.selected = c.dataset.range === state.range));
+  chips.forEach(c => c.addEventListener('click', () => {
+    requestAnimationFrame(() => {                     // single-select: always exactly one chip on
+      state.range = c.dataset.range; lsSet('snoracle:range', state.range); syncChips(); render();   // no network call
+    });
+  }));
+  syncChips();
+
+  $('#refresh').addEventListener('click', () => { load(false); reloadCams(); });
+  // Theme: follows the system until the switch is used; the choice is remembered.
+  const dark = matchMedia('(prefers-color-scheme: dark)'), sw = $('#themeSwitch');
+  const applyTheme = () => {
+    const t = lsGet('snoracle:theme');
+    if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+    sw.selected = t ? t === 'dark' : dark.matches;
+  };
+  sw.addEventListener('change', () => { lsSet('snoracle:theme', sw.selected ? 'dark' : 'light'); applyTheme(); render(); });
+  dark.addEventListener('change', () => { applyTheme(); render(); });
+  applyTheme();
+
+  showCams(); render();
+  load(true);
+}
+init();
+</script>
+</body>
+</html>
