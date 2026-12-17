@@ -712,7 +712,10 @@ function drawChart(key, canvas, mountain, kind, xMin, xMax) {
   };
   const long = state.range === 'season';
   const cfg = {
-    type: 'line', data: { datasets }, plugins: [freezeLine],
+    type: 'line', data: { datasets }, plugins: [freezeLine, {
+      id: 'alignChips',   // indent the station chips so the first one starts at the chart's origin (left edge of the plot area)
+      afterLayout(ch) { const el = document.getElementById(kind + 'Latest'); if (el) el.style.paddingLeft = Math.round(ch.chartArea.left) + 'px'; },
+    }],
     options: {
       parsing: false, normalized: true, animation: false, responsive: true, maintainAspectRatio: false,
       interaction: { mode: 'nearestLine', intersect: false },   // one line at a time, and only when the cursor is on it
