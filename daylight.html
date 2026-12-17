@@ -286,6 +286,55 @@ function tzParts(ts, tz){
   for (const p of f.formatToParts(ts)) o[p.type] = p.value;
   return o;
 }
+/* conventional abbreviations Intl's en-US locale doesn't provide: tz -> [standard, daylight] */
+const TZ_ABBR = {
+  'Europe/London':['GMT','BST'], 'Europe/Dublin':['GMT','IST'], 'Europe/Lisbon':['WET','WEST'],
+  'Europe/Moscow':['MSK'], 'Europe/Minsk':['MSK'], 'Europe/Istanbul':['TRT'],
+  'Asia/Nicosia':['EET','EEST'], 'Africa/Cairo':['EET','EEST'], 'Africa/Tripoli':['EET'],
+  'Asia/Beirut':['EET','EEST'], 'Asia/Hebron':['EET','EEST'],
+  'Africa/Algiers':['CET'], 'Africa/Tunis':['CET'],
+  'Africa/Johannesburg':['SAST'], 'Africa/Maseru':['SAST'], 'Africa/Mbabane':['SAST'],
+  'Asia/Riyadh':['AST'], 'Asia/Kuwait':['AST'], 'Asia/Qatar':['AST'], 'Asia/Bahrain':['AST'],
+  'Asia/Baghdad':['AST'], 'Asia/Aden':['AST'],
+  'Asia/Dubai':['GST'], 'Asia/Muscat':['GST'], 'Asia/Jerusalem':['IST','IDT'], 'Asia/Tehran':['IRST'],
+  'Asia/Karachi':['PKT'], 'Asia/Kolkata':['IST'], 'Asia/Kathmandu':['NPT'], 'Asia/Dhaka':['BST'],
+  'Asia/Yangon':['MMT'], 'Asia/Jakarta':['WIB'], 'Asia/Kuala_Lumpur':['MYT'], 'Asia/Singapore':['SGT'],
+  'Asia/Manila':['PHT'], 'Asia/Hong_Kong':['HKT'], 'Asia/Macau':['CST'], 'Asia/Taipei':['CST'],
+  'Asia/Shanghai':['CST'], 'Asia/Seoul':['KST'], 'Asia/Pyongyang':['KST'], 'Asia/Tokyo':['JST'],
+  'America/Sao_Paulo':['BRT'], 'America/Recife':['BRT'], 'America/Argentina/Buenos_Aires':['ART'],
+  'America/Santiago':['CLT','CLST'], 'America/Lima':['PET'], 'America/Bogota':['COT'],
+  'America/Caracas':['VET'], 'America/La_Paz':['BOT'], 'America/Montevideo':['UYT'],
+  'Australia/Sydney':['AEST','AEDT'], 'Australia/Melbourne':['AEST','AEDT'], 'Australia/Hobart':['AEST','AEDT'],
+  'Australia/Brisbane':['AEST'], 'Australia/Adelaide':['ACST','ACDT'], 'Australia/Darwin':['ACST'],
+  'Australia/Perth':['AWST'], 'Pacific/Auckland':['NZST','NZDT'],
+};
+for (const z of ['Paris','Berlin','Madrid','Rome','Amsterdam','Brussels','Vienna','Prague','Warsaw','Budapest',
+  'Stockholm','Oslo','Copenhagen','Zurich','Tirane','Andorra','Belgrade','Bratislava','Ljubljana','Luxembourg',
+  'Malta','Monaco','Podgorica','Sarajevo','Skopje','Vatican','San_Marino','Vaduz','Zagreb'])
+  TZ_ABBR['Europe/'+z] = ['CET','CEST'];
+for (const z of ['Helsinki','Athens','Bucharest','Kyiv','Sofia','Tallinn','Riga','Vilnius','Chisinau'])
+  TZ_ABBR['Europe/'+z] = ['EET','EEST'];
+for (const z of ['Bangkok','Ho_Chi_Minh','Phnom_Penh','Vientiane']) TZ_ABBR['Asia/'+z] = ['ICT'];
+for (const z of ['Lagos','Douala','Libreville','Malabo','Niamey','Ndjamena','Porto-Novo','Bangui','Brazzaville','Kinshasa','Luanda'])
+  TZ_ABBR['Africa/'+z] = ['WAT'];
+for (const z of ['Harare','Lusaka','Maputo','Gaborone','Windhoek','Khartoum','Juba','Kigali','Bujumbura','Blantyre'])
+  TZ_ABBR['Africa/'+z] = ['CAT'];
+for (const z of ['Nairobi','Addis_Ababa','Dar_es_Salaam','Kampala','Mogadishu','Djibouti','Asmara'])
+  TZ_ABBR['Africa/'+z] = ['EAT'];
+TZ_ABBR['Indian/Antananarivo'] = TZ_ABBR['Indian/Comoro'] = ['EAT'];
+
+function tzAbbrev(ts, tz){      // "PDT", "HKT", ...; falls back to "GMT+5:45" where no abbreviation exists
+  const m = TZ_ABBR[tz];
+  if (m){
+    if (m.length === 1) return m[0];
+    const y = new Date(ts).getUTCFullYear();
+    const std = Math.min(tzOffsetMs(Date.UTC(y,0,15), tz), tzOffsetMs(Date.UTC(y,6,15), tz));
+    return tzOffsetMs(ts, tz) > std ? m[1] : m[0];   // DST always shifts clocks forward
+  }
+  const f = new Intl.DateTimeFormat('en-US', {timeZone:tz, timeZoneName:'short'});
+  const part = f.formatToParts(ts).find(p => p.type === 'timeZoneName');
+  return part ? part.value : '';
+}
 function tzOffsetMs(ts, tz){
   const p = tzParts(ts, tz);
   const asUTC = Date.UTC(+p.year, +p.month-1, +p.day, (+p.hour)%24, +p.minute, +p.second);
@@ -1041,7 +1090,7 @@ function renderMarker(rec){
     el.style.left = x + 'px';
     el.classList.toggle('flip', x > WIDTH - 190);
     for (const { chip, c } of chips){
-      chip.textContent = `${c.dcode} ${fmtClock(rec.ts, c.tz)} ${tzParts(rec.ts, c.tz).weekday}`;
+      chip.textContent = `${tzAbbrev(rec.ts, c.tz)} ${fmtClock(rec.ts, c.tz)} ${tzParts(rec.ts, c.tz).weekday}`;
     }
   }
   setTime(rec.ts);
