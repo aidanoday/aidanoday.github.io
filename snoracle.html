@@ -196,16 +196,27 @@ main { max-width: 1200px; margin: 0 auto; padding: 16px; display: grid; gap: 16p
 }
 .card h2 { margin: 0 0 4px; }
 .card md-linear-progress { position: absolute; left: 0; right: 0; top: 0; }
-.latest { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 4px 0 8px; }
-.latest .item { display: inline-flex; align-items: center; gap: 6px; }
-.swatch { width: 26px; height: 8px; display: inline-block; flex: none; }
+.latest { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+.st-chip {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 10px; cursor: pointer;
+  font: inherit; text-align: left; color: var(--md-sys-color-on-surface); background: transparent;
+  border: 1px solid var(--md-sys-color-outline); border-radius: 10px;
+}
+.st-chip[aria-pressed="true"] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); border-color: transparent; }
+.st-chip:hover { box-shadow: inset 0 0 0 100px color-mix(in srgb, currentColor 8%, transparent); }
+.st-chip:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+.st-chip .check { width: 16px; font-size: 16px; line-height: 16px; visibility: hidden; }
+.st-chip[aria-pressed="true"] .check { visibility: visible; }
+.st-chip .main { display: block; font: 400 16px/22px var(--md-ref-typeface-plain); white-space: nowrap; }
+.st-chip .main b { font-weight: 700; margin-left: 6px; }
+.st-chip .sub { display: block; font: 400 11px/14px var(--md-ref-typeface-plain); color: var(--md-sys-color-on-surface-variant); white-space: nowrap; }
+.st-chip[aria-pressed="true"] .sub { color: inherit; opacity: .75; }
 md-icon.material-symbols-outlined { font-size: 18px; width: 18px; height: 18px; --md-icon-size: 18px; }
 .scale { display: flex; align-items: center; gap: 8px; margin: 4px 0 4px; }
 .scale .bar {
   flex: 0 1 220px; height: 8px; border-radius: 4px;
   background: linear-gradient(to right, var(--temp-cold) 0%, var(--temp-cold) 5%, var(--temp-freeze) 70%, var(--temp-freeze) 80%, var(--temp-warm) 95%);
 }
-.latest b { font: 500 16px/24px var(--md-ref-typeface-plain); }
 .chart-box { position: relative; height: 260px; }
 .note { margin: 8px 0 0; color: var(--md-sys-color-on-surface-variant); }
 .notice {
@@ -310,8 +321,8 @@ section.report { display: flex; }
     <md-linear-progress indeterminate hidden></md-linear-progress>
     <h2 class="title-medium">Snow depth (inches)</h2>
     <div class="scale body-small muted"><span>Line color = air temp at that station: ≤25°F</span><span class="bar"></span><span>32° → 35°F+</span></div>
-    <div class="latest" id="depthLatest"></div>
     <div class="chart-box"><canvas id="depthChart" role="img" aria-label="Snow depth time series"></canvas></div>
+    <div class="latest" id="depthLatest"></div>
     <p class="note body-small" id="depthNote" hidden></p>
   </section>
   </div>
@@ -320,8 +331,8 @@ section.report { display: flex; }
     <md-linear-progress indeterminate hidden></md-linear-progress>
     <h2 class="title-medium">Temperature (°F)</h2>
     <div class="scale body-small muted"><span>Line color = air temp: ≤25°F</span><span class="bar"></span><span>32° → 35°F+</span></div>
-    <div class="latest" id="tempLatest"></div>
     <div class="chart-box"><canvas id="tempChart" role="img" aria-label="Temperature time series"></canvas></div>
+    <div class="latest" id="tempLatest"></div>
     <p class="note body-small" id="tempNote" hidden></p>
   </section>
 
@@ -650,6 +661,9 @@ Chart.Interaction.modes.nearestLine = (chart, e) => {
   return best ? [best] : [];
 };
 
+/* Stations the user has turned off, per chart: hidden.temp / hidden.depth are Sets of stids. */
+const hidden = { temp: new Set(), depth: new Set() };
+
 function drawChart(key, canvas, mountain, kind, xMin, xMax) {
   loadPalette();
   const neutral = css('--md-sys-color-on-surface');
@@ -657,13 +671,13 @@ function drawChart(key, canvas, mountain, kind, xMin, xMax) {
   const datasets = [];
   stations.forEach((s, i) => {
     const raw = state.data?.stations?.[s.stid]?.[kind === 'temp' ? 'temperature' : 'snowDepth'];
-    if (!raw || !raw.length) return;
+    if (!raw || !raw.length || hidden[kind].has(s.stid)) return;
     const cleaned = clean(raw, kind);
     if (!cleaned.length) return;
     const tAt = kind === 'temp' ? null : tempLookup(s.stid);
     const di = datasets.length;
     datasets.push({
-      label: `${s.name} (${s.elev.toLocaleString()} ft)`,
+      label: `${s.name} (${s.elev.toLocaleString()} ft)`, stid: s.stid,
       data: toPlot(cleaned, xMin),
       borderColor: neutral, backgroundColor: neutral, pointStyle: 'line',
       borderWidth: () => (hov === di ? 3.5 : 1.75),
@@ -698,7 +712,10 @@ function drawChart(key, canvas, mountain, kind, xMin, xMax) {
   };
   const long = state.range === 'season';
   const cfg = {
-    type: 'line', data: { datasets }, plugins: [freezeLine],
+    type: 'line', data: { datasets }, plugins: [freezeLine, {
+      id: 'alignChips',   // indent the station chips so the first one starts at the chart's origin (left edge of the plot area)
+      afterLayout(ch) { const el = document.getElementById(kind + 'Latest'); if (el) el.style.paddingLeft = Math.round(ch.chartArea.left) + 'px'; },
+    }],
     options: {
       parsing: false, normalized: true, animation: false, responsive: true, maintainAspectRatio: false,
       interaction: { mode: 'nearestLine', intersect: false },   // one line at a time, and only when the cursor is on it
@@ -721,11 +738,7 @@ function drawChart(key, canvas, mountain, kind, xMin, xMax) {
         },
       },
       plugins: {
-        legend: {
-          labels: { color: css('--md-sys-color-on-surface'), boxWidth: 32, usePointStyle: true },
-          onHover: (e, item) => setHover(item.datasetIndex),
-          onLeave: () => setHover(-1),
-        },
+        legend: { display: false },   // the station chips above the chart are the key
         tooltip: {
           mode: 'nearestLine', intersect: false,
           callbacks: {
@@ -738,23 +751,37 @@ function drawChart(key, canvas, mountain, kind, xMin, xMax) {
   };
   if (charts[key]) charts[key].destroy();
   charts[key] = new Chart(canvas, cfg);
+  charts[key].highlightStation = stid => setHover(datasets.findIndex(d => d.stid === stid));
   return datasets.length;
 }
 
-function latestRow(el, mountain, kind) {
+/** One toggle chip per station: name + latest value large, elevation + age small. Selected = drawn on the chart. */
+function stationChips(el, mountain, kind, key) {
   el.replaceChildren();
-  mountain.stations.forEach((s, i) => {
+  el.setAttribute('role', 'group');
+  el.setAttribute('aria-label', kind === 'temp' ? 'Stations shown on the temperature chart' : 'Stations shown on the snow depth chart');
+  mountain.stations.forEach(s => {
     const raw = state.data?.stations?.[s.stid]?.[kind === 'temp' ? 'temperature' : 'snowDepth'];
     const c = raw && clean(raw, kind);
     if (!c || !c.length) return;
     const [t, v] = c[c.length - 1];
-    const d = document.createElement('span');
-    d.className = 'item body-small';
-    const tNow = kind === 'temp' ? v : tempLookup(s.stid)(t);
-    d.innerHTML = `<svg class="swatch" viewBox="0 0 26 8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="${tempColor(tNow)}" stroke-width="2.5"/></svg>${s.name} <b></b><span class="muted"></span>`;
-    d.querySelector('b').textContent = kind === 'temp' ? `${Math.round(v)}°F` : `${Math.round(v)} in`;
-    d.lastChild.textContent = ` · ${ago(t)}`;
-    el.append(d);
+    const chip = document.createElement('button');
+    chip.type = 'button'; chip.className = 'st-chip';
+    chip.setAttribute('aria-pressed', String(!hidden[kind].has(s.stid)));
+    chip.innerHTML = '<md-icon class="material-symbols-outlined check" aria-hidden="true">check</md-icon><span><span class="main"><span class="nm"></span><b class="val"></b></span><span class="sub"></span></span>';
+    chip.querySelector('.nm').textContent = s.name;
+    chip.querySelector('.val').textContent = kind === 'temp' ? `${Math.round(v)}°F` : `${Math.round(v)} in`;
+    chip.querySelector('.sub').textContent = `${s.elev.toLocaleString()} ft · ${ago(t)}`;
+    chip.addEventListener('click', () => {
+      const on = chip.getAttribute('aria-pressed') !== 'true';
+      chip.setAttribute('aria-pressed', String(on));
+      if (on) hidden[kind].delete(s.stid); else hidden[kind].add(s.stid);
+      const x0 = RANGES[state.range](), x1 = Math.max(Date.now(), state.data?.fetchedAt || 0);
+      drawChart(key, $(kind === 'temp' ? '#tempChart' : '#depthChart'), mountain, kind, x0, x1);
+    });
+    chip.addEventListener('mouseenter', () => charts[key]?.highlightStation?.(s.stid));
+    chip.addEventListener('mouseleave', () => charts[key]?.highlightStation?.(null));
+    el.append(chip);
   });
 }
 
@@ -797,8 +824,8 @@ function render() {
   const xMin = RANGES[state.range](), xMax = Math.max(Date.now(), state.data?.fetchedAt || 0);
   const t = drawChart('temp', $('#tempChart'), m, 'temp', xMin, xMax);
   const d = drawChart('depth', $('#depthChart'), m, 'depth', xMin, xMax);
-  latestRow($('#tempLatest'), m, 'temp');
-  latestRow($('#depthLatest'), m, 'depth');
+  stationChips($('#tempLatest'), m, 'temp', 'temp');
+  stationChips($('#depthLatest'), m, 'depth', 'depth');
 
   // per-station notes (only when a fetch completed and a station is absent)
   const missing = state.data && !state.error ? m.stations.filter(s => !state.data.stations[s.stid]).map(s => s.name) : [];
