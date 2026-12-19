@@ -669,6 +669,8 @@ const ptParts = ms => Object.fromEntries(fmt({ year: 'numeric', month: 'numeric'
 const ptMidnight = (y, m, d) => { const a = Date.UTC(y, m - 1, d, 8); return ptParts(a).hour === 0 ? a : Date.UTC(y, m - 1, d, 7); };
 const fmtNumDay = fmt({ month: 'numeric', day: 'numeric' });
 const fmtDow = fmt({ weekday: 'short' });
+const fmtMon = fmt({ month: 'short' }), fmtDom = fmt({ day: 'numeric' });
+const monDot = ms => { const m = fmtMon.format(ms); return m === 'May' ? m : m + '.'; };     // "Dec." (May has no abbreviation)
 function pacificMidnights(a, b) {                          // every Pacific midnight from just before a to just after b
   const { year, month, day } = ptParts(a), out = [];
   for (let k = -1; ; k++) {
@@ -677,40 +679,80 @@ function pacificMidnights(a, b) {                          // every Pacific midn
   }
   return out;
 }
+/* Month-scale axis: when a week is too narrow for "Nov. 30–Dec. 6" on one line, the label wraps to one date per line. */
+const twoLineWeeks = (plotW, span) => { const ppd = plotW / (span / DAY); return ppd >= 6 && ppd < 36 && 7 * ppd < 96; };
 const dayGrid = {
   id: 'dayGrid',
   beforeDatasetsDraw(ch) {
     const { ctx, chartArea: a, scales: { x } } = ch, span = x.max - x.min, ppd = (a.right - a.left) / (span / DAY);
     const mids = pacificMidnights(x.min, x.max), color = css('--md-sys-color-outline-variant');
-    const line = (t, w, alpha, extra) => {
+    const line = (t, w, alpha, extra, top = a.top) => {
       if (t < x.min || t > x.max) return;
       const px = Math.round(x.getPixelForValue(t)) + .5;
-      ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = w;
-      ctx.beginPath(); ctx.moveTo(px, a.top); ctx.lineTo(px, a.bottom + extra); ctx.stroke(); ctx.restore();
+      ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = ch.$tickColor || color; ctx.lineWidth = w;
+      ctx.beginPath(); ctx.moveTo(px, top); ctx.lineTo(px, a.bottom + extra); ctx.stroke(); ctx.restore();
     };
+    const weekView = ppd >= 6 && ppd < 36;     // month-scale ranges: big ticks each Sunday/Monday midnight, small ticks each day
+    if (weekView) ch.$tickColor = css('--md-sys-color-on-surface-variant');
     mids.forEach(m => {
+      if (weekView) {
+        if (fmtDow.format(m) === 'Mon') { ch.$tickColor = color; line(m, 1, 1, 9); ch.$tickColor = css('--md-sys-color-on-surface-variant'); line(m, 1, 1, 9, a.bottom); }   // week line + big tick
+        else line(m, 1, .8, 4, a.bottom);                                                     // small daily tick
+        return;
+      }
       if (ppd >= 36) for (const h of [6, 12, 18]) line(m + h * HOUR, .5, .6, 3);   // thinner 6-hour marks
       if (ppd >= 6 || fmtDow.format(m) === 'Mon') line(m, 1, 1, 6);                // midnight (weekly Mondays on very long ranges)
     });
+    ch.$tickColor = null;
   },
   afterDraw(ch) {
     const { ctx, chartArea: a, scales: { x } } = ch, span = x.max - x.min, ppd = (a.right - a.left) / (span / DAY);
     const mids = pacificMidnights(x.min, x.max);
-    const weekly = ppd < 6, step = weekly ? 1 : Math.max(1, Math.ceil(54 / ppd));
+    const weekView = ppd >= 6 && ppd < 36;
+    const weekly = ppd < 6, step = weekly || weekView ? 1 : Math.max(1, Math.ceil(54 / ppd));
     const spanDays = weekly ? 7 : 1, text = ppd >= 80 ? fmtDay : fmtNumDay;
     ctx.save(); ctx.fillStyle = css('--md-sys-color-on-surface-variant'); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     ctx.font = `400 12px ${getComputedStyle(document.body).fontFamily}`;
     let n = 0;
     mids.forEach(m => {
       if (weekly && fmtDow.format(m) !== 'Mon') return;
+      if (weekView) return;                                      // month-scale labels are drawn per week below
       if ((n++) % step) return;
       const l = Math.max(m, x.min), r = Math.min(m + spanDays * DAY, x.max);
       if (r <= l) return;
       const pl = x.getPixelForValue(l), pr = x.getPixelForValue(r);
       if (r - l < spanDays * DAY / 2) return;                  // under half a day at the edge of the range: skip
-      if (step === 1 && pr - pl < 44) return;                  // no room for a label
+      if (step === 1 && !weekView && pr - pl < 44) return;                  // no room for a label
       ctx.fillText((weekly ? fmtWeek : text).format(m), (pl + pr) / 2, a.bottom + 8);
     });
+    if (weekView) {                                              // month-scale: one label per Monday–Sunday week, centred in the week
+      const weeks = pacificMidnights(x.min - 7 * DAY, x.max).filter(m => fmtDow.format(m) === 'Mon').map(m => {
+        const l = Math.max(m, x.min), r = Math.min(m + 7 * DAY, x.max);
+        if (r <= l) return null;
+        const pl = x.getPixelForValue(l), pr = x.getPixelForValue(r);
+        const t0 = m + 12 * HOUR, t1 = m + 6 * DAY + 12 * HOUR;                              // noon, clear of DST edges
+        const sameMonth = fmtMon.format(t0) === fmtMon.format(t1);
+        const text = `${monDot(t0)} ${fmtDom.format(t0)}–${sameMonth ? '' : monDot(t1) + ' '}${fmtDom.format(t1)}`;   // "Dec. 7–13" / "Nov. 30–Dec. 6"
+        const n0 = fmtNumDay.format(t0), n1 = fmtNumDay.format(t1);                          // narrow-screen fallback: "12/7–13" / "11/30–12/6"
+        const numeric = `${n0}–${sameMonth ? n1.split('/')[1] : n1}`;
+        return { pl, pr, two: [`${monDot(t0)} ${fmtDom.format(t0)}–`, `${monDot(t1)} ${fmtDom.format(t1)}`], texts: [text, numeric], full: m >= x.min && m + 7 * DAY <= x.max };
+      }).filter(Boolean);
+      const two = twoLineWeeks(a.right - a.left, span), cap = two ? 11 : 12;     // phones: one date per line, e.g. "Nov. 30–" over "Dec. 6"
+      const base = ctx.font, setPx = px => (ctx.font = base.replace(/\d+px/, px + 'px'));
+      setPx(10);
+      weeks.forEach(w => {                                       // the font size at which this week's label just fits its width
+        const lines = two ? w.two : [w.texts[0]];
+        w.lines = lines; w.px = (w.pr - w.pl - 3) * 10 / Math.max(...lines.map(t => ctx.measureText(t).width));
+      });
+      const size = Math.min(cap, ...weeks.filter(w => w.full).map(w => w.px));   // one size for all whole weeks; edge weeks may go smaller
+      weeks.forEach(w => {
+        const px = Math.min(size, w.px);
+        if (px < 6) return;                                      // too small to read
+        setPx(px);
+        w.lines.forEach((t, i) => ctx.fillText(t, (w.pl + w.pr) / 2, a.bottom + 11 + i * (px + 2)));
+      });
+      ctx.font = base;
+    }
     ctx.restore();
     // crosshair: a vertical line and a dot on every line at the point being read
     const act = ch.tooltip && ch.tooltip.getActiveElements ? ch.tooltip.getActiveElements() : [];
@@ -823,7 +865,7 @@ function drawChart(key, canvas, mountain, kind, xMin, xMax) {
         x: {
           type: 'time', min: xMin, max: xMax,
           grid: { display: false }, border: { display: false }, ticks: { display: false },   // the dayGrid plugin draws the grid and labels
-          afterFit(scale) { scale.height = 28; },
+          afterFit(scale) { scale.height = twoLineWeeks(scale.width, scale.max - scale.min) ? 46 : 28; },
         },
         y: {
           beginAtZero: kind === 'depth',
