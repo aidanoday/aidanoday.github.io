@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23101418'/><text x='16' y='21.5' text-anchor='middle' font-family='Roboto,Helvetica,Arial,sans-serif' font-size='14.5' font-weight='700' fill='white'>Snö</text></svg>">
 <title>Snöracle</title>
 
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -218,6 +219,7 @@ md-icon.material-symbols-outlined { font-size: 18px; width: 18px; height: 18px; 
   background: linear-gradient(to right, var(--temp-cold) 0%, var(--temp-cold) 5%, var(--temp-freeze) 70%, var(--temp-freeze) 80%, var(--temp-warm) 95%);
 }
 .chart-box { position: relative; height: 260px; }
+.chart-box canvas { touch-action: pan-y; }   /* a horizontal drag scrubs the crosshair; a vertical drag still scrolls the page */
 .note { margin: 8px 0 0; color: var(--md-sys-color-on-surface-variant); }
 .notice {
   background: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container);
@@ -661,6 +663,81 @@ Chart.Interaction.modes.nearestLine = (chart, e) => {
   return best ? [best] : [];
 };
 
+/* ---- day grid: a line at every Pacific midnight, thinner 6-hour marks, and day labels centred between midnights ---- */
+const DAY = 24 * HOUR;
+const ptParts = ms => Object.fromEntries(fmt({ year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', hourCycle: 'h23' }).formatToParts(ms).map(x => [x.type, +x.value]));
+const ptMidnight = (y, m, d) => { const a = Date.UTC(y, m - 1, d, 8); return ptParts(a).hour === 0 ? a : Date.UTC(y, m - 1, d, 7); };
+const fmtNumDay = fmt({ month: 'numeric', day: 'numeric' });
+const fmtDow = fmt({ weekday: 'short' });
+function pacificMidnights(a, b) {                          // every Pacific midnight from just before a to just after b
+  const { year, month, day } = ptParts(a), out = [];
+  for (let k = -1; ; k++) {
+    const d = new Date(Date.UTC(year, month - 1, day + k)), m = ptMidnight(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+    out.push(m); if (m > b) break;
+  }
+  return out;
+}
+const dayGrid = {
+  id: 'dayGrid',
+  beforeDatasetsDraw(ch) {
+    const { ctx, chartArea: a, scales: { x } } = ch, span = x.max - x.min, ppd = (a.right - a.left) / (span / DAY);
+    const mids = pacificMidnights(x.min, x.max), color = css('--md-sys-color-outline-variant');
+    const line = (t, w, alpha, extra) => {
+      if (t < x.min || t > x.max) return;
+      const px = Math.round(x.getPixelForValue(t)) + .5;
+      ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = w;
+      ctx.beginPath(); ctx.moveTo(px, a.top); ctx.lineTo(px, a.bottom + extra); ctx.stroke(); ctx.restore();
+    };
+    mids.forEach(m => {
+      if (ppd >= 36) for (const h of [6, 12, 18]) line(m + h * HOUR, .5, .6, 3);   // thinner 6-hour marks
+      if (ppd >= 6 || fmtDow.format(m) === 'Mon') line(m, 1, 1, 6);                // midnight (weekly Mondays on very long ranges)
+    });
+  },
+  afterDraw(ch) {
+    const { ctx, chartArea: a, scales: { x } } = ch, span = x.max - x.min, ppd = (a.right - a.left) / (span / DAY);
+    const mids = pacificMidnights(x.min, x.max);
+    const weekly = ppd < 6, step = weekly ? 1 : Math.max(1, Math.ceil(54 / ppd));
+    const spanDays = weekly ? 7 : 1, text = ppd >= 80 ? fmtDay : fmtNumDay;
+    ctx.save(); ctx.fillStyle = css('--md-sys-color-on-surface-variant'); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.font = `400 12px ${getComputedStyle(document.body).fontFamily}`;
+    let n = 0;
+    mids.forEach(m => {
+      if (weekly && fmtDow.format(m) !== 'Mon') return;
+      if ((n++) % step) return;
+      const l = Math.max(m, x.min), r = Math.min(m + spanDays * DAY, x.max);
+      if (r <= l) return;
+      const pl = x.getPixelForValue(l), pr = x.getPixelForValue(r);
+      if (r - l < spanDays * DAY / 2) return;                  // under half a day at the edge of the range: skip
+      if (step === 1 && pr - pl < 44) return;                  // no room for a label
+      ctx.fillText((weekly ? fmtWeek : text).format(m), (pl + pr) / 2, a.bottom + 8);
+    });
+    ctx.restore();
+    // crosshair: a vertical line and a dot on every line at the point being read
+    const act = ch.tooltip && ch.tooltip.getActiveElements ? ch.tooltip.getActiveElements() : [];
+    if (act.length) {
+      const cx = act[0].element.x;
+      ctx.save(); ctx.strokeStyle = css('--md-sys-color-on-surface-variant'); ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(cx, a.top); ctx.lineTo(cx, a.bottom); ctx.stroke(); ctx.restore();
+      ctx.save();
+      act.forEach(({ element: el, datasetIndex }) => {
+        if (!ch.isDatasetVisible(datasetIndex) || Math.abs(el.x - cx) > 1.5) return;
+        ctx.fillStyle = css('--md-sys-color-surface'); ctx.strokeStyle = css('--md-sys-color-on-surface'); ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(el.x, el.y, 4, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+      });
+      ctx.restore();
+    }
+  },
+  afterEvent(ch, args) { ch.$cx = args.event.x; },
+};
+Chart.Tooltip.positioners.crosshair = function (els) {
+  return els.length ? { x: els[0].element.x, y: this.chart.chartArea.top } : false;
+};
+// Tapping anywhere outside a chart dismisses its crosshair (on touch it otherwise stays put after the finger lifts).
+document.addEventListener('pointerdown', e => {
+  if (e.target.closest && e.target.closest('.chart-box')) return;
+  Object.values(charts).forEach(c => { if (c.tooltip?.getActiveElements().length) { c.setActiveElements([]); c.tooltip.setActiveElements([], { x: 0, y: 0 }); c.update('none'); } });
+});
+
 /* Stations the user has turned off, per chart: hidden.temp / hidden.depth are Sets of stids. */
 const hidden = { temp: new Set(), depth: new Set() };
 
@@ -710,9 +787,8 @@ function drawChart(key, canvas, mountain, kind, xMin, xMax) {
     datasets.forEach((d, j) => (d.order = j === idx ? -1 : 0));   // draw the hovered line on top
     charts[key].update('none');
   };
-  const long = state.range === 'season';
-  const cfg = {
-    type: 'line', data: { datasets }, plugins: [freezeLine, {
+    const cfg = {
+    type: 'line', data: { datasets }, plugins: [freezeLine, dayGrid, {
       id: 'alignChips',   // indent the station chips so the first one starts at the chart's origin (left edge of the plot area)
       afterLayout(ch) { const el = document.getElementById(kind + 'Latest'); if (el) el.style.paddingLeft = Math.round(ch.chartArea.left) + 'px'; },
     }],
@@ -723,12 +799,8 @@ function drawChart(key, canvas, mountain, kind, xMin, xMax) {
       scales: {
         x: {
           type: 'time', min: xMin, max: xMax,
-          time: { unit: long ? 'week' : 'day' },
-          grid: { color: css('--md-sys-color-outline-variant') },
-          ticks: {
-            color: css('--md-sys-color-on-surface-variant'), maxRotation: 0, autoSkipPadding: 12,
-            callback: v => (long ? fmtWeek : fmtDay).format(v),
-          },
+          grid: { display: false }, border: { display: false }, ticks: { display: false },   // the dayGrid plugin draws the grid and labels
+          afterFit(scale) { scale.height = 28; },
         },
         y: {
           beginAtZero: kind === 'depth',
@@ -740,7 +812,9 @@ function drawChart(key, canvas, mountain, kind, xMin, xMax) {
       plugins: {
         legend: { display: false },   // the station chips above the chart are the key
         tooltip: {
-          mode: 'nearestLine', intersect: false,
+          mode: 'index', axis: 'x', intersect: false, position: 'crosshair', yAlign: 'top',
+          displayColors: false, itemSort: (a, b) => b.parsed.y - a.parsed.y,
+          filter: (item, i, items) => { const c = item.chart; return c.$cx === undefined || Math.abs(item.parsed.x - c.scales.x.getValueForPixel(c.$cx)) < 4 * HOUR; },   // skip stations with no reading near the cursor
           callbacks: {
             title: items => items.length ? fmtFull.format(items[0].parsed.x) + ' PT' : '',
             label: c => `${c.dataset.label}: ${c.parsed.y}${kind === 'temp' ? '°F' : ' in'}`,
