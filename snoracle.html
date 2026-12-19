@@ -729,6 +729,29 @@ const dayGrid = {
   },
   afterEvent(ch, args) { ch.$cx = args.event.x; },
 };
+/* Crosshair hit-test: snap to the real reading nearest the cursor's time (skipping the empty break points that
+   mark data gaps), then pick each visible station's reading within 4 h of that. Always finds something, even in a gap. */
+Chart.Interaction.modes.nearestX = (chart, e) => {
+  const cx = chart.scales.x.getValueForPixel(e.x), found = [];
+  chart.data.datasets.forEach((d, j) => {
+    if (!chart.isDatasetVisible(j)) return;
+    const pts = d.data; let lo = 0, hi = pts.length - 1;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (pts[mid].x < cx) lo = mid + 1; else hi = mid; }
+    let best = -1, bd = Infinity;
+    for (const dir of [-1, 1]) {
+      for (let i = dir < 0 ? lo - 1 : lo; i >= 0 && i < pts.length; i += dir) {
+        if (pts[i].y === null || !Number.isFinite(pts[i].y)) continue;          // gap marker
+        const dd = Math.abs(pts[i].x - cx); if (dd < bd) { bd = dd; best = i; }
+        break;
+      }
+    }
+    if (best >= 0) found.push({ j, i: best, x: pts[best].x, dx: bd });
+  });
+  if (!found.length) return [];
+  const snap = found.reduce((a, b) => (b.dx < a.dx ? b : a)).x;
+  return found.filter(f => Math.abs(f.x - snap) <= 4 * HOUR)
+    .map(f => ({ element: chart.getDatasetMeta(f.j).data[f.i], datasetIndex: f.j, index: f.i }));
+};
 Chart.Tooltip.positioners.crosshair = function (els) {
   return els.length ? { x: els[0].element.x, y: this.chart.chartArea.top } : false;
 };
@@ -812,9 +835,8 @@ function drawChart(key, canvas, mountain, kind, xMin, xMax) {
       plugins: {
         legend: { display: false },   // the station chips above the chart are the key
         tooltip: {
-          mode: 'index', axis: 'x', intersect: false, position: 'crosshair', yAlign: 'top',
+          mode: 'nearestX', intersect: false, position: 'crosshair', yAlign: 'top',
           displayColors: false, itemSort: (a, b) => b.parsed.y - a.parsed.y,
-          filter: (item, i, items) => { const c = item.chart; return c.$cx === undefined || Math.abs(item.parsed.x - c.scales.x.getValueForPixel(c.$cx)) < 4 * HOUR; },   // skip stations with no reading near the cursor
           callbacks: {
             title: items => items.length ? fmtFull.format(items[0].parsed.x) + ' PT' : '',
             label: c => `${c.dataset.label}: ${c.parsed.y}${kind === 'temp' ? '°F' : ' in'}`,
